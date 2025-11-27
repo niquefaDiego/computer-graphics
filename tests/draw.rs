@@ -1,14 +1,9 @@
+use rgraphics::color::{Rgb, Rgba};
+use rgraphics::pixmap::{Pixmap};
+use rgraphics::canvas::{Canvas};
 
-pub mod canvas;
-pub mod color;
-pub mod pixmap;
-pub mod ppm_p6;
-
-use color::{Rgb, Rgba};
-use pixmap::{Pixmap};
-use canvas::{Canvas};
-
-fn main() {
+#[test]
+fn test_draw_some_stuff() {
     let background = Rgb::from_hex(0xFFFFFF);
     let blue = Rgb::from_hex(0x0000FF);
     let dark_gray = Rgb::from_hex(0xA0A0A0);
@@ -42,6 +37,6 @@ fn main() {
 	let red_translucent = Rgba::from_hex(0xFF_00_00_7F);
 	image.fill_rect(25, 41, 40, 55, red_translucent);
 
-    crate::ppm_p6::save_as_ppm_p6("output.out.ppm", &image);
+    rgraphics::ppm_p6::save_as_ppm_p6("output.out.ppm", &image);
     println!("Successfully wrote output.ppm");
 }

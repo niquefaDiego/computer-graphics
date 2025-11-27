@@ -5,10 +5,13 @@ fn sqr(x: i32) -> i32 {
 }
 
 pub trait Canvas<C=Rgb> where C: Copy {
+	/// Gets the width of the canvas, valid x coordinates are 0..width-1
 	fn width(&self) -> usize;
+
+	/// Gets the height of the canvas, valid y coordinates are 0..height-1
 	fn height(&self) -> usize;
 
-	// No bounds checking on this method, only use if you can guarantee x and y are valid
+	/// No bounds checking on this method, only use if you can guarantee x and y are valid
 	fn get_pixel_unsafe(&self, x: usize, y: usize) -> C;
 
 	/// No bounds checking on this method, only use if you can guarantee x and y are valid
