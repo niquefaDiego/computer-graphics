@@ -2,5 +2,5 @@
 /target
 
 # Ignore output image files
-/*.png
-/*.ppm
+*.out.png
+*.out.ppm

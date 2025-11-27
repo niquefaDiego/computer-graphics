@@ -1,117 +1,36 @@
-use crate::color::{Rgb};
+use crate::canvas::Canvas;
 
-pub struct Pixmap {
+pub struct Pixmap<T> {
     width: usize,
     height: usize,
-    data: Vec<Rgb>,
+    data: Vec<T>,
 }
 
-pub struct PixmapSlice<'a> {
+pub struct PixmapSlice<'a, T> {
 	sx: usize,
 	sy: usize,
-	bx: usize,
-	by: usize,
 	width: usize,
 	height: usize,
-	data: &'a mut [Rgb],
+	data: &'a mut [T],
 }
 
-fn sqr(x: i32) -> i32 {
-	x * x
-}
+// ---------- Pixmap implementation ----------
 
-pub trait Canvas {
-	fn width(&self) -> usize;
-	fn height(&self) -> usize;
-	// No bounds checking on this method, only use if you can guarantee x and y are valid
-	fn get_pixel_unsafe(&self, x: usize, y: usize) -> Rgb;
-	/// No bounds checking on this method, only use if you can guarantee x and y are valid
-	fn set_pixel_unsafe(&mut self, x: usize, y: usize, color: Rgb);
-	
-	fn get_pixel(&self, x: i32, y: i32) -> Option<Rgb> {
-		if x < 0 || y < 0 { return None; }
-        if (x as usize) >= self.width() || (y as usize) >= self.height() {
-			return None;
-        }
-		Some(self.get_pixel_unsafe(x as usize, y as usize))
-	}
-
-    fn set_pixel(&mut self, x: i32, y: i32, color: Rgb) {
-		if x < 0 || y < 0 { return; }
-        if (x as usize) >= self.width() && (y as usize) >= self.height() {
-			return;
-        }
-		self.set_pixel_unsafe(x as usize, y as usize, color);
-    }
-
-	fn fill_rect(&mut self, sx: i32, sy: i32, bx: i32, by: i32, color: Rgb) {
-		let fr_y = std::cmp::max(sy, 0) as usize;
-    	let fr_x = std::cmp::max(sx, 0) as usize;
-        let to_y = std::cmp::min(by, (self.height()-1) as i32) as usize;
-        let to_x = std::cmp::min(bx, (self.width()-1) as i32) as usize;
-		for py in fr_y..=to_y {
-			for px in fr_x..=to_x {
-				self.set_pixel_unsafe(px , py , color);
-			}
-		}
-	}
-
-    /// Fills an inscribed circle within a square with top-left corner `(x, y)` and side length
-    /// `size` with the specified color.
-    fn fill_inscribed_circle(&mut self, x: i32, y: i32, size: i32, color: Rgb) {
-        let size = size as i32;
-        let fr_y = std::cmp::max(y, 0);
-    	let fr_x = std::cmp::max(x, 0);
-        let to_y = std::cmp::min(y+size, self.height() as i32);
-        let to_x = std::cmp::min(x+size, self.width() as i32);
-        let threshold = 4 * size * size; // (4*radius)^2, radius = size/2
-        for py in fr_y..to_y {
-            for px in fr_x..to_x {
-                let mut count: usize = 0;
-
-                let dx = sqr(4*x+2*size - 4*px - 1);
-                let dy = sqr(4*y+2*size - 4*py - 1);
-                if dx + dy <= threshold { count += 1; }
-
-                let dx = sqr(4*x+2*size - 4*px - 1);
-                let dy = sqr(4*y+2*size - 4*py - 3);
-                if dx + dy <= threshold { count += 1; }
-
-                let dx = sqr(4*x+2*size - 4*px - 3);
-                let dy = sqr(4*y+2*size - 4*py - 1);
-                if dx + dy <= threshold { count += 1; }
-
-                let dx = sqr(4*x+2*size - 4*px - 3);
-                let dy = sqr(4*y+2*size - 4*py - 3);
-                if dx + dy <= threshold { count += 1; }
-
-                let new_color = Rgb::merge(
-					self.get_pixel_unsafe(px as usize, py as usize),
-					4-count, 
-					color, 
-					count); 
-				self.set_pixel_unsafe(px	as usize, py as usize, new_color);
-            }
-        }
-    }
-}
-
-impl Canvas for Pixmap {
+impl<C> Canvas<C> for Pixmap<C> where C: Copy {
 	fn width(&self) -> usize { self.width }
     fn height(&self) -> usize { self.height }
 
-	fn get_pixel_unsafe(&self, x: usize, y: usize) -> Rgb {
+	fn get_pixel_unsafe(&self, x: usize, y: usize) -> C {
 		self.data[y * self.width + x]
     }
 
-	fn set_pixel_unsafe(&mut self, x: usize, y: usize, color: Rgb) {
+	fn set_pixel_unsafe(&mut self, x: usize, y: usize, color: C) {
 		self.data[y * self.width + x] = color;
     }
 }
 
-#[allow(dead_code)]
-impl Pixmap {
-    pub fn new(width: i32, height: i32, background: Rgb) -> Self {
+impl<C> Pixmap<C> where C: Copy {
+    pub fn new(width: i32, height: i32, background: C) -> Self {
         assert!(width > 0 && height > 0, "dimensions must be positive");
         assert!(width <= 10000 && height <= 10000, "dimensions too large");
 		assert!((width as usize) < usize::MAX / (height as usize), "dimensions too large");
@@ -121,18 +40,62 @@ impl Pixmap {
             data: vec![background; (width as usize) * (height as usize)],
         }
     }
+
+	pub fn from_fn(width: usize, height: usize, f: impl Fn(usize, usize) -> C) -> Self {
+		assert!(width > 0 && height > 0, "dimensions must be positive");
+		assert!(width <= 10000 && height <= 10000, "dimensions too large");
+		assert!(width < usize::MAX / height, "dimensions too large");
+		let mut data = Vec::with_capacity(width * height);
+		for y in 0..height {
+			for x in 0..width {
+				data.push(f(x, y));
+			}
+		}
+		Pixmap {
+			width,
+			height,
+			data,
+		}
+	}
+
+	pub fn slice<'a>(&'a mut self, sx: usize, sy: usize, width: usize, height: usize) -> PixmapSlice<'a, C> {
+		assert!(sx + width <= self.width, "slice out of bounds");
+		assert!(sy + height <= self.height, "slice out of bounds");
+		PixmapSlice {
+			sx,
+			sy,
+			width,
+			height,
+			data: &mut self.data
+		}
+	}
+}
+
+// ---------- PixmapSlice implementation ----------
+
+impl<C> Canvas<C> for PixmapSlice<'_, C> where C: Copy {
+	fn width(&self) -> usize { self.width }
+	fn height(&self) -> usize { self.height }
+
+	fn get_pixel_unsafe(&self, x: usize, y: usize) -> C {
+		self.data[(self.sy + y) * (self.sx + self.width) + (self.sx + x)]
+	}
+
+	fn set_pixel_unsafe(&mut self, x: usize, y: usize, color: C) {
+		self.data[(self.sy + y) * (self.sx + self.width) + (self.sx + x)] = color;
+	}
 }
 
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use crate::color::{Rgb};
 
 	#[test]
 	#[should_panic(expected = "dimensions must be positive")]
 	fn new_zero_height_panics() {
 		Pixmap::new(10, 0, Rgb::from_hex(0x000000));
 	}
-
 	
 	#[test]
 	#[should_panic(expected = "dimensions must be positive")]

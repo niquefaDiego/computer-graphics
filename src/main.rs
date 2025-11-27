@@ -1,10 +1,12 @@
 
-mod color;
-mod pixmap;
-mod ppm_p6;
+pub mod canvas;
+pub mod color;
+pub mod pixmap;
+pub mod ppm_p6;
 
-use color::{Rgb};
-use pixmap::{Pixmap, Canvas};
+use color::{Rgb, Rgba};
+use pixmap::{Pixmap};
+use canvas::{Canvas};
 
 fn main() {
     let background = Rgb::from_hex(0xFFFFFF);
@@ -37,6 +39,9 @@ fn main() {
         }
     }
 
-    crate::ppm_p6::save_as_ppm_p6("output.ppm", &image);
+	let red_translucent = Rgba::from_hex(0xFF_00_00_7F);
+	image.fill_rect(25, 41, 40, 55, red_translucent);
+
+    crate::ppm_p6::save_as_ppm_p6("output.out.ppm", &image);
     println!("Successfully wrote output.ppm");
 }
