@@ -1,0 +1,6 @@
+{
+    "editor.detectIndentation": false,
+    "terminal.integrated.tabStopWidth": 4,
+    "editor.tabSize": 4,
+    "editor.insertSpaces": false
+}
