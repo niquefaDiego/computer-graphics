@@ -4,6 +4,14 @@ use {
 	std::{fs::File, io::{Read, Write}},
 };
 
+/// Loads a `.ppm` file in P6 format into a `Pixmap<Rgb>`.
+///
+/// # Errors
+///
+/// Not all PPM P6 features are supported, but if the image was generated using the
+/// `rgraphics::ppm_p6::save_as_ppm_p6` method then this function should work correctly.
+/// - Only 255 is supported for the color value header.
+/// - Comments are not supported.
 pub fn load_from_ppm_p6(filename: &str) -> Result<Pixmap<Rgb>, &'static str> {
 	let mut file = File::open(filename).expect("error opening file");
 	let mut buf = Vec::new();
@@ -66,6 +74,7 @@ pub fn load_from_ppm_p6(filename: &str) -> Result<Pixmap<Rgb>, &'static str> {
 	)
 }
 
+/// Saves a `Canvas<Rgb>` into a `.ppm` P6 file.
 pub fn save_as_ppm_p6<T: Canvas<Rgb>>(filename: &str, canvas: &T) {
 	let mut file = File::create(filename).expect("error creating file");
 	file.write(format!("P6\n{} {}\n255\n", canvas.width(), canvas.height()).as_bytes())
