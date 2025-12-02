@@ -30,6 +30,16 @@ impl<C> Canvas<C> for Pixmap<C> where C: Copy {
 }
 
 impl<C> Pixmap<C> where C: Copy {
+    /// Instantiates a new pixel map with `width * height` pixels initialized with the given
+    /// `color`.
+    ///
+    /// # Examples
+    /// ```
+    /// use rgraphics::color::{Rgb};
+    /// use rgraphics::pixmap::{Pixmap};
+    ///
+    /// let pixel_map = Pixmap::new(10, 10, Rgb::from_hex(0xFF0000));
+    /// ```
     pub fn new(width: i32, height: i32, background: C) -> Self {
         assert!(width > 0 && height > 0, "dimensions must be positive");
         assert!(width <= 10000 && height <= 10000, "dimensions too large");
